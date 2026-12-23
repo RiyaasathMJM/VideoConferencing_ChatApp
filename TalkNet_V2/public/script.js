@@ -184,9 +184,15 @@ async function joinRoom(roomId) {
       localStream.getTracks().forEach((track) => track.stop());
       localStream = null;
     }
-    // Ensure UI is back to entry state
-    displayEntryUI();
   }
+}
+
+function getSignalingServerUrl() {
+  if (window.location.protocol === "file:" || window.location.port === "5173") {
+    const host = window.location.hostname || "localhost";
+    return `http://${host}:3000`;
+  }
+  return window.location.origin;
 }
 
 function connectSignalingServer() {
@@ -197,13 +203,11 @@ function connectSignalingServer() {
     socket = null;
   }
 
-  console.log("Connecting to signaling server...");
-  // Use { transports: ['websocket'] } if you encounter polling issues behind proxies etc.
-<<<<<<< HEAD
-  socket = io("http://192.168.5.67:3000", { forceNew: true }); // forceNew ensures a fresh connection
-=======
-  socket = io("http://192.168.5.67:3000", { forceNew: true });
->>>>>>> 1980a3998c0df7fd1c505240c815f36e625483ec
+  const serverUrl = getSignalingServerUrl();
+  console.log(`Connecting to signaling server at ${serverUrl}...`);
+
+  socket = io(serverUrl, { forceNew: true }); // forceNew ensures a fresh connection
+
   setupSocketListeners();
 }
 
@@ -398,11 +402,7 @@ function setupSocketListeners() {
 
   socket.on("connect_error", (err) => {
     console.error("Signaling connection error:", err);
-    // This often happens before joining is complete
-    showEntryError(
-      `Could not connect to the server: ${err.message}. Please refresh or try again later.`
-    );
-    cleanupAfterLeave(true); // Go back to entry, error is shown via showEntryError
+    cleanupAfterLeave(true, `Could not connect to the server: ${err.message}`);
   });
 
   socket.on("join_error", (errorMessage) => {
